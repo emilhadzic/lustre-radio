@@ -279,6 +279,10 @@ public sealed class InternetArchiveSource : ICatalogSource
                 var name = Http.Text(file, "name");
                 var artist = FirstNonEmpty(Http.Text(file, "creator"), Http.Text(file, "artist"), meta.ValueKind == JsonValueKind.Object ? Http.Text(meta, "creator") : string.Empty, item.Creator);
                 var title = FirstNonEmpty(Http.Text(file, "title"), Path.GetFileNameWithoutExtension(name));
+                if (artist.Length > 0 && title.StartsWith(artist + " - ", StringComparison.OrdinalIgnoreCase))
+                {
+                    title = title[(artist.Length + 3)..].Trim(); // "Izvodjac - Izvodjac - Naslov" -> "Naslov"
+                }
                 _ = long.TryParse(Http.Text(file, "size"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var size);
                 yield return new CandidateTrack
                 {
