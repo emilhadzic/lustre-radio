@@ -1,0 +1,62 @@
+LUSTRE MUSIC COLLECTOR - probna verzija (Faza 2)
+================================================
+
+Sta radi
+--------
+Kolektor sam trazi besplatnu muziku (Internet Archive, ccMixter) u zanrovima
+lounge, deep house, organic/melodic house, chillout, downtempo i jazz, preuzima je,
+proverava zvuk istim skenerom koji koristi radio, izbacuje duplikate i delove pesama
+i slaze pesme u testni folder:
+
+    C:\LustreKolektor\Test\Jutro\...   (jazz, mirnije)
+    C:\LustreKolektor\Test\Dan\...     (lounge, chillout, downtempo)
+    C:\LustreKolektor\Test\Vece\...    (deep, organic, melodic house)
+
+Postojeci LUSTRE RADIO se NE menja i NE dobija internet. Kolektor je poseban program.
+
+1. Pokretanje
+-------------
+1. Raspakujte ovaj folder bilo gde (npr. na Desktop).
+2. Dvoklik na  POKRENI-PROBU-20.cmd   (prvo probajte sa 20 pesama).
+   Ako Windows pita "Windows protected your PC": More info -> Run anyway.
+3. Sacekajte. Na ekranu se vidi svaka dodata pesma. Na kraju se otvore
+   folder sa muzikom i izvestaj.
+   Kasnije, za 100 pesama: POKRENI-100.cmd
+   Zaustavljanje u bilo kom trenutku: Ctrl+C. Sve dodato ostaje; sledece
+   pokretanje nastavlja gde je stalo i nista ne preuzima dva puta.
+
+2. Preslusavanje i izbacivanje
+------------------------------
+- Pesme slusajte direktno iz foldera C:\LustreKolektor\Test.
+- Pesmu koja vam se ne dopada PREMESTITE u folder C:\LustreKolektor\Izbaci
+  (ili je samo obrisite). Kolektor to zapamti i tu pesmu vise nikad ne preuzima.
+
+3. Vasa muzika (folder Ulaz)
+----------------------------
+Kupljene pesme, vase CD-ove ili besplatne remikse koje autori sami dele
+(SoundCloud "Free Download", Bandcamp "Name your price") stavite u
+C:\LustreKolektor\Ulaz i pokrenite kolektor. On ih proveri, izbaci duplikate
+i premesti u Test. Ako u Ulaz stavite i fajl izvor.txt sa jednim redom
+(npr. "kupljeno na Bandcamp-u, 22.11.2026"), to se upise kao poreklo.
+Fajl koji ne moze da se procita ili je duplikat ide u Ulaz\_odbijeno
+(razlog je u razlozi.txt); vasi fajlovi se nikad ne brisu.
+
+4. Proba u radiju (bez izmene radija)
+-------------------------------------
+1. U LUSTRE RADIO otvorite admin panel -> Folderi sa muzikom.
+2. "Dodaj folder" -> izaberite  C:\LustreKolektor\Test  (postojece foldere ostavite).
+3. Radio skenira i pesme ulaze u izbor kao i ostale.
+   Kad zelite da probu prekinete, samo uklonite taj folder iz liste.
+
+5. Evidencija
+-------------
+- C:\LustreKolektor\izvestaj.txt  - sta je dodato i zasto je nesto odbijeno.
+- C:\LustreKolektor\evidencija.csv - svaka pesma: izvodjac, naslov, zanr,
+  licenca, oznake ("licenca nepoznata", "remiks"), izvor i link. Otvara se u Excel-u.
+- C:\LustreKolektor\log\           - dnevnik rada.
+
+Napomene
+--------
+- Potreban je internet samo dok kolektor radi. Radio i dalje radi bez interneta.
+- Jedna pesma je 5-15 MB; 100 pesama oko 1 GB.
+- Ako ccMixter odbije automatsko preuzimanje, kolektor ga preskoci (to pise u izvestaju).

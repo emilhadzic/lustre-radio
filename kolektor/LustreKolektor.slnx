@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/kolektor/">
+    <Project Path="LustreKolektor/LustreKolektor.csproj" />
+    <Project Path="LustreKolektor.Tests/LustreKolektor.Tests.csproj" />
+  </Folder>
+  <Folder Name="/radio-samo-citanje/">
+    <Project Path="../src/LustreRadio.Core/LustreRadio.Core.csproj" />
+    <Project Path="../src/LustreRadio.Audio/LustreRadio.Audio.csproj" />
+    <Project Path="../src/LustreRadio.Analysis/LustreRadio.Analysis.csproj" />
+    <Project Path="../src/LustreRadio.Library/LustreRadio.Library.csproj" />
+  </Folder>
+</Solution>
