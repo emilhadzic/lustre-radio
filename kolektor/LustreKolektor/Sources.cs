@@ -203,14 +203,25 @@ public sealed class InternetArchiveSource : ICatalogSource
 
         Log.Line($"Internet Archive: {items.Count} izdanja u pretrazi (to nisu pesme).");
 
-        // popularnija izdanja prvo, ali ne uvek ista: lagano mesanje unutar grupa od po 50
+        // popularnija izdanja prvo, ali ne uvek ista (lagano mesanje u grupama od po 50),
+        // i naizmenicno po grupama zanra, da biblioteka ne bude samo jedan stil
         var rng = new Random(DateTime.Now.DayOfYear);
-        var ordered = items.Where(i => i.Id.Length > 0 && !releaseDone("ia:" + i.Id))
+        var queues = items.Where(i => i.Id.Length > 0 && !releaseDone("ia:" + i.Id) && Rules.GenreOf(i.Subject) is not null)
             .OrderByDescending(i => i.Downloads)
             .Select((i, n) => (Item: i, Rank: (n / 50) + rng.NextDouble()))
             .OrderBy(x => x.Rank)
             .Select(x => x.Item)
-            .Take(MaxReleases);
+            .GroupBy(i => Rules.GroupOf(Rules.GenreOf(i.Subject)!))
+            .Select(g => new Queue<(string Id, string Title, string Creator, string Subject, string License, double Downloads)>(g))
+            .ToList();
+        var ordered = new List<(string Id, string Title, string Creator, string Subject, string License, double Downloads)>();
+        while (ordered.Count < MaxReleases && queues.Any(q => q.Count > 0))
+        {
+            foreach (var q in queues.Where(q => q.Count > 0))
+            {
+                ordered.Add(q.Dequeue());
+            }
+        }
 
         foreach (var item in ordered)
         {

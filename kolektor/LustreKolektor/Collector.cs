@@ -19,7 +19,7 @@ public sealed record CollectorOptions
     public int MinScore { get; init; } = Rules.MinScore;
 
     /// <summary>Najvise pesama iz istog izdanja u jednom pokretanju (raznovrsnost).</summary>
-    public int PerRelease { get; init; } = 3;
+    public int PerRelease { get; init; } = 2;
 
     /// <summary>Najvise pesama istog izvodjaca u biblioteci.</summary>
     public int PerArtist { get; init; } = 4;
@@ -236,6 +236,12 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
                     continue;
                 }
 
+                var group = Rules.GroupOf(genre!);
+                if (DownloadedInGroup(store, group) >= Rules.GroupCap(group, options.Target))
+                {
+                    continue; // ova grupa zanra je popunjena; mesto ostaje za ostale
+                }
+
                 var tokens = Rules.ArtistTokens(c.Artist);
                 if (store.ArtistCount(tokens) >= options.PerArtist)
                 {
@@ -286,6 +292,9 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
             }
         }
     }
+
+    private static int DownloadedInGroup(Store store, string group) =>
+        store.InLibrary().Count(r => !r.Source.StartsWith(InboxSource, StringComparison.Ordinal) && r.Genre.Length > 0 && Rules.GroupOf(r.Genre) == group);
 
     /// <summary>Provere pre preuzimanja (bez trosenja interneta).</summary>
     private static string? PreFilter(CandidateTrack c, string? genre)

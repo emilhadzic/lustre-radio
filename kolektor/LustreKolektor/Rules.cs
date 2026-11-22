@@ -87,7 +87,24 @@ public static partial class Rules
     private static readonly string[] DjMix =
         ["mix0", "medley", "dj mix", "discomixer", "continuous mix", "ssrdj", "megamix", "mixtape"];
 
-    private static readonly string[] Remix = ["remix", "rmx", "bootleg", "rework", "re-edit", "edit)"];
+    private static readonly string[] Remix = ["remix", "rmx", "bootleg", "rework", "re-edit"];
+
+    /// <summary>Grupa zanra za ravnotezu biblioteke (deep, organic i melodic house su jedna grupa).</summary>
+    public static string GroupOf(string genre) => genre is Genres.DeepHouse or Genres.OrganicHouse or Genres.MelodicHouse ? "house" : genre;
+
+    /// <summary>Udeo svake grupe u biblioteci. Zbir je 100%; kolektor dozvoljava 10% vise po grupi.</summary>
+    public static readonly IReadOnlyDictionary<string, double> GroupShares = new Dictionary<string, double>
+    {
+        ["house"] = 0.30,
+        [Genres.Lounge] = 0.20,
+        [Genres.Jazz] = 0.20,
+        [Genres.Chillout] = 0.15,
+        [Genres.Downtempo] = 0.15,
+    };
+
+    /// <summary>Najvise pesama jedne grupe za dati cilj.</summary>
+    public static int GroupCap(string group, int target) =>
+        (int)Math.Ceiling(target * GroupShares.GetValueOrDefault(group, 0.15) * 1.1);
 
     /// <summary>Naziv licence za evidenciju. Vlasnik je odlucio (22.11.2026.) da se nista ne preskace zbog licence.</summary>
     public static string LicenseLabel(string? url)
