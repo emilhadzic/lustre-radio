@@ -10,6 +10,7 @@
     <AssemblyName>LustreKolektor</AssemblyName>
     <RootNamespace>LustreKolektor</RootNamespace>
     <Product>LUSTRE MUSIC COLLECTOR</Product>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\LustreRadio.Core\LustreRadio.Core.csproj" />

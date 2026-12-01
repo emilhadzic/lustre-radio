@@ -12,14 +12,7 @@ public static class Program
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-        // nizi prioritet: kolektor nikad ne uzima procesor radiju (radio radi sa normalnim/visim prioritetom)
-        try
-        {
-            System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.BelowNormal;
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-        }
+        Background.Enter();
 
         var folder = Arg(args, "--folder") ?? @"C:\LustreKolektor";
         var target = int.TryParse(Arg(args, "--cilj"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var t) ? t : 100;
