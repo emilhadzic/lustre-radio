@@ -58,7 +58,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'ukljucivanje nije uspelo' }
           $task = schtasks /Query /TN "LUSTRE Kolektor" /V /FO LIST | Out-String
           Write-Host $task
-          if ($task -notmatch '04:00') { throw 'zadatak nije zakazan za 04:00' }
+          if ($task -notmatch '(^|\s)0?4:00(:00)?') { throw 'zadatak nije zakazan za 04:00' }
           if ($task -notmatch '--cilj 300') { throw 'zadatak nema cilj 300' }
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\LustreKolektor\LustreKolektor.exe")) { throw 'kolektor nije kopiran' }
           cmd /c "echo.|publish\LustreKolektor\ISKLJUCI-NOCNI-RAD.cmd"
