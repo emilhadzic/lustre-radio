@@ -156,6 +156,15 @@ public sealed class Store : IDisposable
         return cmd.ExecuteNonQuery() > 0;
     }
 
+    public void UpdatePath(string oldPath, string newPath)
+    {
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = "UPDATE pesme SET putanja=$n WHERE putanja=$o";
+        cmd.Parameters.AddWithValue("$o", oldPath);
+        cmd.Parameters.AddWithValue("$n", newPath);
+        cmd.ExecuteNonQuery();
+    }
+
     public void MarkRemovedByPath(string path, string reason)
     {
         using var cmd = _db.CreateCommand();

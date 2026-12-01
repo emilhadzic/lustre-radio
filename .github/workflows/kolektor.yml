@@ -54,16 +54,26 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          cmd /c "(echo D& echo.)|publish\LustreKolektor\PREBACI-NA-DISK.cmd"
+          $saved = (Get-Content publish\LustreKolektor\folder.txt -Raw).Trim()
+          Write-Host "folder.txt: $saved"
+          if ($saved -ne 'D:\LustreKolektor') { throw 'PREBACI-NA-DISK nije zapamtio novi disk' }
+          if (-not (Test-Path 'D:\LustreKolektor')) { throw 'folder na novom disku nije napravljen' }
           cmd /c "echo.|publish\LustreKolektor\UKLJUCI-NOCNI-RAD.cmd"
           if ($LASTEXITCODE -ne 0) { throw 'ukljucivanje nije uspelo' }
           $task = schtasks /Query /TN "LUSTRE Kolektor" /V /FO LIST | Out-String
           Write-Host $task
           if ($task -notmatch '(^|\s)0?4:00(:00)?') { throw 'zadatak nije zakazan za 04:00' }
           if ($task -notmatch '--cilj 1000') { throw 'zadatak nema cilj 1000' }
+          if ($task -notmatch 'D:\\LustreKolektor') { throw 'nocni rad ne koristi novi disk' }
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\LustreKolektor\LustreKolektor.exe")) { throw 'kolektor nije kopiran' }
           cmd /c "echo.|publish\LustreKolektor\ISKLJUCI-NOCNI-RAD.cmd"
           schtasks /Query /TN "LUSTRE Kolektor" 2>$null
           if ($LASTEXITCODE -eq 0) { throw 'zadatak nije obrisan' }
+          # paket za vlasnika ne sme da nosi lokaciju sa GitHub racunara
+          Remove-Item publish\LustreKolektor\folder.txt -Force
+          Remove-Item "$env:LOCALAPPDATA\Programs\LustreKolektor" -Recurse -Force
+          if (Test-Path publish\LustreKolektor\folder.txt) { throw 'folder.txt je ostao u paketu' }
           $global:LASTEXITCODE = 0
       - uses: actions/upload-artifact@v4
         with:

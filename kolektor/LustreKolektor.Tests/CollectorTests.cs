@@ -125,6 +125,33 @@ public sealed class CollectorTests : IDisposable
     }
 
     [Fact]
+    public async Task Library_moved_to_another_disk_is_recognised_not_removed()
+    {
+        var c = New();
+        Directory.CreateDirectory(c.Inbox);
+        File.Copy(Fixture("chirp_44k_stereo.flac"), Path.Combine(c.Inbox, "a.flac"));
+        await c.RunAsync(CancellationToken.None);
+
+        var moved = _base + "-novi-disk";
+        Directory.Move(_base, moved);
+        try
+        {
+            var after = new Collector(new CollectorOptions { BaseFolder = moved, Target = 5, MinScore = 0, Pause = TimeSpan.Zero }, []);
+            var summary = await after.RunAsync(CancellationToken.None);
+
+            Assert.Equal(0, summary.Removed);
+            using var store = new Store(Path.Combine(moved, "kolektor.db"));
+            var row = Assert.Single(store.InLibrary());
+            Assert.StartsWith(moved, row.Path, StringComparison.OrdinalIgnoreCase);
+            Assert.True(File.Exists(row.Path));
+        }
+        finally
+        {
+            Directory.Delete(moved, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Collector_stops_before_the_disk_is_full()
     {
         var source = new FakeSource(new CandidateTrack { Source = "Proba", SourceId = "p:d", ReleaseId = "p:rd", DownloadUrl = "x", Artist = "A Artist", Title = "Track", Tags = "lounge" });

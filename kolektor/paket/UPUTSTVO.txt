@@ -52,6 +52,20 @@ Fajl koji ne moze da se procita ili je duplikat ide u Ulaz\_odbijeno
 3. Radio skenira i pesme ulaze u izbor kao i ostale.
    Kad zelite da probu prekinete, samo uklonite taj folder iz liste.
 
+5a. Eksterni disk
+-----------------
+Prikljucite eksterni disk i pokrenite  PREBACI-NA-DISK.cmd . Upisete slovo diska
+(npr. E), a skripta premesti ceo C:\LustreKolektor (pesme, evidenciju, bazu)
+u E:\LustreKolektor i zapamti novu lokaciju u folder.txt. Posle toga:
+  1. ponovo pokrenite UKLJUCI-NOCNI-RAD.cmd,
+  2. u radiju zamenite folder C:\LustreKolektor\Test sa E:\LustreKolektor\Test.
+Napomene za eksterni disk:
+  - disk mora uvek biti prikljucen i uvek imati ISTO slovo;
+  - ako disk nije prikljucen, kolektor tu noc ne radi (pise u dnevniku);
+  - preporuka: u radiju ostavite i malo muzike na samom racunaru (C:),
+    da radio svira i ako eksterni disk otkaze.
+Sve putanje ispod (C:\LustreKolektor\...) tada vaze za novi disk.
+
 5. Nocni rad (Faze 3 i 4)
 ---------------------
 Dvoklik na  UKLJUCI-NOCNI-RAD.cmd  (jednom). Kolektor se kopira u

@@ -115,13 +115,37 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
             }
         }
 
+        var moved = 0;
         foreach (var row in store.InLibrary())
         {
-            if (row.Path.Length > 0 && row.Path.StartsWith(library, StringComparison.OrdinalIgnoreCase) && !File.Exists(row.Path))
+            if (row.Path.Length == 0 || File.Exists(row.Path))
+            {
+                continue;
+            }
+
+            // ceo folder kolektora premesten (npr. na eksterni disk): ista pesma na istom mestu u novoj biblioteci
+            var i = row.Path.IndexOf(Path.DirectorySeparatorChar + "Test" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+            if (i >= 0)
+            {
+                var relocated = Path.Combine(library, row.Path[(i + 6)..]);
+                if (!relocated.Equals(row.Path, StringComparison.OrdinalIgnoreCase) && File.Exists(relocated))
+                {
+                    store.UpdatePath(row.Path, relocated);
+                    moved++;
+                    continue;
+                }
+            }
+
+            if (row.Path.StartsWith(library, StringComparison.OrdinalIgnoreCase))
             {
                 store.MarkRemovedByPath(row.Path, "vlasnik: fajl obrisan");
                 summary.Removed++;
             }
+        }
+
+        if (moved > 0)
+        {
+            Log.Line($"Biblioteka je premestena: azurirano {moved} putanja (pesme se ne preuzimaju ponovo).");
         }
 
         if (summary.Removed > 0)
