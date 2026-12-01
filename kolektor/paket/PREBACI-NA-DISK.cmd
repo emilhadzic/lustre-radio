@@ -11,6 +11,8 @@ echo Diskovi na ovom racunaru:
 powershell -NoProfile -Command "Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Used -ne $null } | Format-Table @{n='Slovo';e={$_.Name}}, @{n='Slobodno (GB)';e={[math]::Round($_.Free/1GB)}}, @{n='Naziv';e={$_.Description}} -AutoSize"
 set /p DISK=Upisite slovo eksternog diska (npr. E) i pritisnite Enter: 
 set DISK=%DISK::=%
+set DISK=%DISK: =%
+set DISK=%DISK:\=%
 if "%DISK%"=="" goto greska
 if not exist "%DISK%:\" (
   echo Disk %DISK%: ne postoji ili nije prikljucen.
