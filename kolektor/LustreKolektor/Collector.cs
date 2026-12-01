@@ -24,6 +24,9 @@ public sealed record CollectorOptions
     /// <summary>Najvise pesama istog izvodjaca u biblioteci.</summary>
     public int PerArtist { get; init; } = 4;
 
+    /// <summary>Kolektor staje kad na disku ostane manje slobodnog prostora od ovoga (GB).</summary>
+    public double MinFreeDiskGb { get; init; } = 5;
+
     /// <summary>Pauza izmedju dva preuzimanja, da se ne opterecuju serveri izvora.</summary>
     public TimeSpan Pause { get; init; } = TimeSpan.FromSeconds(1);
 }
@@ -35,6 +38,7 @@ public sealed record RunSummary
     public int Downloaded { get; set; }
     public int Removed { get; set; }
     public Dictionary<string, int> Rejected { get; } = [];
+    public List<string> AddedSongs { get; } = [];
     public List<string> Notes { get; } = [];
 
     public void Reject(string reason) => Rejected[reason] = Rejected.GetValueOrDefault(reason) + 1;
@@ -186,6 +190,7 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
             });
             summary.Added++;
             summary.FromInbox++;
+            summary.AddedSongs.Add($"{artist} - {scan.Title} (Ulaz)");
             Log.Line($"  + Ulaz: {artist} - {scan.Title} -> {mood}");
         }
     }
@@ -198,6 +203,12 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
         {
             Log.Line($"Cilj je vec dostignut ({downloadedInLibrary} preuzetih pesama u biblioteci). Za vise pesama pokrenite sa vecim ciljem.");
             return;
+        }
+
+        var (badReleases, badPublishers) = store.Learned();
+        if (badReleases.Count + badPublishers.Count > 0)
+        {
+            Log.Line($"Naucio iz izbacenih pesama: preskacem {badReleases.Count} izdanja i {badPublishers.Count} izdavaca.");
         }
 
         foreach (var source in sources)
@@ -218,6 +229,13 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
                     continue;
                 }
 
+                if (FreeDiskGb() is { } free && free < options.MinFreeDiskGb)
+                {
+                    summary.Notes.Add($"Na disku je ostalo samo {free:0.0} GB. Kolektor je stao da ne bi napunio disk (granica {options.MinFreeDiskGb:0} GB).");
+                    Log.Line($"Malo mesta na disku ({free:0.0} GB): kolektor staje.");
+                    return;
+                }
+
                 if (store.KnownSourceId(c.SourceId))
                 {
                     continue;
@@ -228,6 +246,18 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
                 if (preReject is not null)
                 {
                     Reject(store, summary, c, preReject);
+                    continue;
+                }
+
+                if (badReleases.Contains(c.ReleaseId))
+                {
+                    Reject(store, summary, c, "izdanje iz kog je vlasnik izbacio pesmu");
+                    continue;
+                }
+
+                if (c.Publisher.Length > 0 && badPublishers.Contains(c.Publisher))
+                {
+                    Reject(store, summary, c, "izdavac cije je pesme vlasnik vise puta izbacio");
                     continue;
                 }
 
@@ -280,6 +310,7 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
                     downloadedInLibrary++;
                     _perRelease[c.ReleaseId] = _perRelease.GetValueOrDefault(c.ReleaseId) + 1;
                     Log.Line($"  [{downloadedInLibrary}/{options.Target}] + {c.Artist} - {c.Title}");
+                    summary.AddedSongs.Add($"{c.Artist} - {c.Title} ({genre}, {c.Source})");
                 }
 
                 TryDelete(temp);
@@ -290,6 +321,19 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
             {
                 break;
             }
+        }
+    }
+
+    private double? FreeDiskGb()
+    {
+        try
+        {
+            var root = Path.GetPathRoot(Path.GetFullPath(options.BaseFolder));
+            return root is null ? null : new DriveInfo(root).AvailableFreeSpace / 1024.0 / 1024 / 1024;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
         }
     }
 
@@ -416,6 +460,8 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
             Score = score,
             Path = target,
             Labels = string.Join(", ", labels),
+            Publisher = c.Publisher,
+            ReleaseId = c.ReleaseId,
         });
         summary.Added++;
         return true;
@@ -441,6 +487,8 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
             Lufs = facts?.Lufs,
             Seconds = c.Seconds ?? 0,
             Score = score,
+            Publisher = c.Publisher,
+            ReleaseId = c.ReleaseId,
         });
     }
 
@@ -502,6 +550,15 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
             t.AppendLine("Napomena: " + n);
         }
 
+        if (summary.AddedSongs.Count > 0)
+        {
+            t.AppendLine("Dodato:");
+            foreach (var song in summary.AddedSongs)
+            {
+                t.AppendLine("  + " + song);
+            }
+        }
+
         t.AppendLine();
         t.AppendLine($"U testnoj biblioteci ukupno: {library.Count} pesama ({Library})");
         foreach (var g in library.GroupBy(r => r.Mood).OrderBy(g => g.Key, StringComparer.Ordinal))
@@ -520,6 +577,8 @@ public sealed class Collector(CollectorOptions options, IReadOnlyList<ICatalogSo
         t.AppendLine();
         t.AppendLine("Evidencija svih pesama (izvor, licenca, autor): evidencija.csv (otvara se u Excel-u).");
         File.WriteAllText(Path.Combine(options.BaseFolder, "izvestaj.txt"), t.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        var history = Path.Combine(options.BaseFolder, "log", "izvestaj-" + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture) + ".txt");
+        File.WriteAllText(history, t.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
         Log.Line(t.ToString());
     }
 

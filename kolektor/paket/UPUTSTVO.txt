@@ -1,5 +1,5 @@
-LUSTRE MUSIC COLLECTOR - probna verzija (Faza 2)
-================================================
+LUSTRE MUSIC COLLECTOR - verzija za Fazu 3 (nocni rad)
+======================================================
 
 Sta radi
 --------
@@ -48,7 +48,21 @@ Fajl koji ne moze da se procita ili je duplikat ide u Ulaz\_odbijeno
 3. Radio skenira i pesme ulaze u izbor kao i ostale.
    Kad zelite da probu prekinete, samo uklonite taj folder iz liste.
 
-5. Evidencija
+5. Nocni rad (Faza 3)
+---------------------
+Dvoklik na  UKLJUCI-NOCNI-RAD.cmd  (jednom). Kolektor se kopira u
+%LOCALAPPDATA%\Programs\LustreKolektor i svake noci u 04:00 sam radi
+najvise 2,5 sata (posle nocne kopije baze radija, pre pocetka emitovanja u 07:00),
+dok u Test ne bude 300 pesama.
+- Radi nizim prioritetom: radio uvek ima prednost na procesoru.
+- Staje sam ako na disku ostane manje od 5 GB.
+- Uci iz izbacenih pesama: kad izbacite pesmu, preskace ostale pesme iz istog
+  izdanja; kad izbacite vise pesama istog izdavaca, preskace i tog izdavaca.
+- Svaka noc ima svoj izvestaj u C:\LustreKolektor\log\izvestaj-DATUM.txt
+- Racunar mora biti ukljucen (mini PC i tako radi 24/7) i korisnik prijavljen.
+Iskljucivanje: ISKLJUCI-NOCNI-RAD.cmd (muzika ostaje).
+
+6. Evidencija
 -------------
 - C:\LustreKolektor\izvestaj.txt  - sta je dodato i zasto je nesto odbijeno.
 - C:\LustreKolektor\evidencija.csv - svaka pesma: izvodjac, naslov, zanr,

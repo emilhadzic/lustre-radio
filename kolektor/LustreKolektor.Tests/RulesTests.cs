@@ -78,4 +78,12 @@ public sealed class RulesTests
         var mags = re.Select((r, k) => Math.Sqrt((r * r) + (im[k] * im[k]))).Take(512).ToArray();
         Assert.Equal(64, Array.IndexOf(mags, mags.Max()));
     }
+
+    [Theory]
+    [InlineData("01 - Monochromatic - Immobility-", "MonoChromatic", "Immobility")]
+    [InlineData("Latex Distortion - Ijjoojji", "Latex Distortion", "Ijjoojji")]
+    [InlineData("Night Walk", "Kay Grove", "Night Walk")]
+    [InlineData("1999", "Prince Tribute", "1999")]
+    public void Title_without_track_number_and_repeated_artist(string title, string artist, string clean) =>
+        Assert.Equal(clean, Rules.CleanTitle(title, artist));
 }

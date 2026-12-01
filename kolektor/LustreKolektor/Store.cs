@@ -43,6 +43,12 @@ public sealed record SongRow
     public string Path { get; init; } = string.Empty;
     public string Labels { get; init; } = string.Empty;
     public string Added { get; init; } = string.Empty;
+
+    /// <summary>Izdavac (netlabel) na izvoru; za ucenje iz izbacenih pesama.</summary>
+    public string Publisher { get; init; } = string.Empty;
+
+    /// <summary>Izdanje (album/EP) na izvoru.</summary>
+    public string ReleaseId { get; init; } = string.Empty;
 }
 
 /// <summary>Mala baza kolektora (kolektor.db). Potpuno odvojena od baze radija.</summary>
@@ -70,6 +76,10 @@ public sealed class Store : IDisposable
             CREATE INDEX IF NOT EXISTS pesme_izvor_id ON pesme(izvor_id);
             CREATE TABLE IF NOT EXISTS izdanja(izvor_id TEXT PRIMARY KEY, obradjeno TEXT NOT NULL);
             """);
+
+        // dodato u Fazi 3: postojeca baza (iz Faze 2) dobija nove kolone, stari redovi ostaju
+        EnsureColumn("izdavac");
+        EnsureColumn("izdanje_id");
     }
 
     public void Dispose() => _db.Dispose();
@@ -78,9 +88,11 @@ public sealed class Store : IDisposable
     {
         using var cmd = _db.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO pesme(hash,hash_izvor,kljuc,status,razlog,izvor,izvor_id,stranica,licenca,licenca_url,izvodjac,naslov,izdanje,zanr,atmosfera,bpm,lufs,sekundi,ocena,putanja,oznake,dodato)
-            VALUES($hash,$hash_izvor,$kljuc,$status,$razlog,$izvor,$izvor_id,$stranica,$licenca,$licenca_url,$izvodjac,$naslov,$izdanje,$zanr,$atmosfera,$bpm,$lufs,$sekundi,$ocena,$putanja,$oznake,$dodato)
+            INSERT INTO pesme(izdavac,izdanje_id,hash,hash_izvor,kljuc,status,razlog,izvor,izvor_id,stranica,licenca,licenca_url,izvodjac,naslov,izdanje,zanr,atmosfera,bpm,lufs,sekundi,ocena,putanja,oznake,dodato)
+            VALUES($izdavac,$izdanje_id,$hash,$hash_izvor,$kljuc,$status,$razlog,$izvor,$izvor_id,$stranica,$licenca,$licenca_url,$izvodjac,$naslov,$izdanje,$zanr,$atmosfera,$bpm,$lufs,$sekundi,$ocena,$putanja,$oznake,$dodato)
             """;
+        cmd.Parameters.AddWithValue("$izdavac", s.Publisher);
+        cmd.Parameters.AddWithValue("$izdanje_id", s.ReleaseId.Length > 0 ? s.ReleaseId : ReleaseOf(s.SourceId));
         cmd.Parameters.AddWithValue("$hash", s.Hash);
         cmd.Parameters.AddWithValue("$hash_izvor", s.OriginalHash);
         cmd.Parameters.AddWithValue("$kljuc", s.Key);
@@ -168,6 +180,56 @@ public sealed class Store : IDisposable
         return n;
     }
 
+    /// <summary>
+    /// Sta je kolektor naucio iz pesama koje je vlasnik izbacio: izdanja iz kojih je izbacena bar jedna pesma,
+    /// i izdavaci kod kojih je izbaceno najmanje 3 pesme i ne manje nego sto ih je ostalo.
+    /// </summary>
+    public (IReadOnlySet<string> Releases, IReadOnlySet<string> Publishers) Learned()
+    {
+        var releases = new HashSet<string>(StringComparer.Ordinal);
+        var stats = new Dictionary<string, (int Kept, int Removed)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in All())
+        {
+            var release = row.ReleaseId.Length > 0 ? row.ReleaseId : ReleaseOf(row.SourceId);
+            if (row.Status == SongStatus.Removed && release.Length > 0)
+            {
+                releases.Add(release);
+            }
+
+            if (row.Publisher.Length > 0 && row.Status is SongStatus.Removed or SongStatus.InLibrary)
+            {
+                var (kept, removed) = stats.GetValueOrDefault(row.Publisher);
+                stats[row.Publisher] = row.Status == SongStatus.Removed ? (kept, removed + 1) : (kept + 1, removed);
+            }
+        }
+
+        var publishers = stats.Where(x => x.Value.Removed >= 3 && x.Value.Removed >= x.Value.Kept).Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return (releases, publishers);
+    }
+
+    /// <summary>"ia:izdanje/fajl.mp3" -> "ia:izdanje"; ostali izvori: ceo id.</summary>
+    public static string ReleaseOf(string sourceId)
+    {
+        if (sourceId.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var slash = sourceId.IndexOf('/', StringComparison.Ordinal);
+        return slash > 0 ? sourceId[..slash] : sourceId;
+    }
+
+    private void EnsureColumn(string name)
+    {
+        using var check = _db.CreateCommand();
+        check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('pesme') WHERE name=$n";
+        check.Parameters.AddWithValue("$n", name);
+        if (Convert.ToInt64(check.ExecuteScalar(), CultureInfo.InvariantCulture) == 0)
+        {
+            Exec($"ALTER TABLE pesme ADD COLUMN {name} TEXT NOT NULL DEFAULT ''");
+        }
+    }
+
     private static string Now() => DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
     private void Exec(string sql)
@@ -229,6 +291,8 @@ public sealed class Store : IDisposable
                 Path = r.GetString(r.GetOrdinal("putanja")),
                 Labels = r.GetString(r.GetOrdinal("oznake")),
                 Added = r.GetString(r.GetOrdinal("dodato")),
+                Publisher = r.GetString(r.GetOrdinal("izdavac")),
+                ReleaseId = r.GetString(r.GetOrdinal("izdanje_id")),
             });
         }
 

@@ -3,7 +3,7 @@ using System.Globalization;
 namespace LustreKolektor;
 
 /// <summary>
-/// LustreKolektor.exe [--folder C:\LustreKolektor] [--cilj 100] [--minuta 0] [--samo-ulaz] [--bez-ccmixter]
+/// LustreKolektor.exe [--folder C:\LustreKolektor] [--cilj 100] [--minuta 0] [--min-disk-gb 5] [--samo-ulaz] [--bez-ccmixter]
 /// Bez argumenata: folder C:\LustreKolektor, cilj 100 pesama.
 /// </summary>
 public static class Program
@@ -11,9 +11,20 @@ public static class Program
     public static async Task<int> Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+        // nizi prioritet: kolektor nikad ne uzima procesor radiju (radio radi sa normalnim/visim prioritetom)
+        try
+        {
+            System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.BelowNormal;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+        }
+
         var folder = Arg(args, "--folder") ?? @"C:\LustreKolektor";
         var target = int.TryParse(Arg(args, "--cilj"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var t) ? t : 100;
         var minutes = int.TryParse(Arg(args, "--minuta"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var m) ? m : 0;
+        var minDisk = double.TryParse(Arg(args, "--min-disk-gb"), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 5;
 
         var sources = new List<ICatalogSource>();
         if (!args.Contains("--samo-ulaz"))
@@ -33,7 +44,7 @@ public static class Program
             cts.Cancel();
         };
 
-        var collector = new Collector(new CollectorOptions { BaseFolder = folder, Target = target, MaxMinutes = minutes }, sources);
+        var collector = new Collector(new CollectorOptions { BaseFolder = folder, Target = target, MaxMinutes = minutes, MinFreeDiskGb = minDisk }, sources);
         try
         {
             var summary = await collector.RunAsync(cts.Token).ConfigureAwait(false);

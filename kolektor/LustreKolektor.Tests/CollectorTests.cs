@@ -106,6 +106,62 @@ public sealed class CollectorTests : IDisposable
         Assert.Contains(summary.Notes, n => n.Contains("403", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task Removed_song_teaches_collector_to_skip_that_release()
+    {
+        var wav = Path.Combine(_base, "izvor.wav");
+        Directory.CreateDirectory(_base);
+        TestAudio.WriteBeat(wav, seconds: 160, bpm: 122);
+        var first = new FakeSource(new CandidateTrack { Source = "Proba", SourceId = "ia:r1/a.wav", ReleaseId = "ia:r1", DownloadUrl = wav, Extension = ".wav", Artist = "Prvi Izvodjac", Title = "Jedna", Tags = "deep house", Publisher = "labela" });
+        await New(first).RunAsync(CancellationToken.None);
+        File.Delete(Assert.Single(LibraryFiles.Enumerate([Path.Combine(_base, "Test")])));
+
+        var second = new FakeSource(new CandidateTrack { Source = "Proba", SourceId = "ia:r1/b.wav", ReleaseId = "ia:r1", DownloadUrl = wav, Extension = ".wav", Artist = "Drugi Izvodjac", Title = "Druga", Tags = "deep house", Publisher = "labela" });
+        var summary = await New(second).RunAsync(CancellationToken.None);
+
+        Assert.Equal(1, summary.Removed);
+        Assert.Equal(0, second.Downloads);
+        Assert.Equal(1, summary.Rejected["izdanje iz kog je vlasnik izbacio pesmu"]);
+    }
+
+    [Fact]
+    public async Task Collector_stops_before_the_disk_is_full()
+    {
+        var source = new FakeSource(new CandidateTrack { Source = "Proba", SourceId = "p:d", ReleaseId = "p:rd", DownloadUrl = "x", Artist = "A Artist", Title = "Track", Tags = "lounge" });
+        var c = new Collector(new CollectorOptions { BaseFolder = _base, Target = 5, MinScore = 0, Pause = TimeSpan.Zero, MinFreeDiskGb = 1e9 }, [source]);
+
+        var summary = await c.RunAsync(CancellationToken.None);
+
+        Assert.Equal(0, source.Downloads);
+        Assert.Contains(summary.Notes, n => n.Contains("disku", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Database_from_phase_2_gets_new_columns_and_keeps_its_songs()
+    {
+        Directory.CreateDirectory(_base);
+        var path = Path.Combine(_base, "kolektor.db");
+        using (var old = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + path + ";Pooling=False"))
+        {
+            old.Open();
+            using var cmd = old.CreateCommand();
+            cmd.CommandText = """
+                CREATE TABLE pesme(id INTEGER PRIMARY KEY, hash TEXT NOT NULL DEFAULT '', hash_izvor TEXT NOT NULL DEFAULT '', kljuc TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, razlog TEXT NOT NULL DEFAULT '',
+                  izvor TEXT NOT NULL DEFAULT '', izvor_id TEXT NOT NULL DEFAULT '', stranica TEXT NOT NULL DEFAULT '', licenca TEXT NOT NULL DEFAULT '', licenca_url TEXT NOT NULL DEFAULT '',
+                  izvodjac TEXT NOT NULL DEFAULT '', naslov TEXT NOT NULL DEFAULT '', izdanje TEXT NOT NULL DEFAULT '', zanr TEXT NOT NULL DEFAULT '', atmosfera TEXT NOT NULL DEFAULT '', bpm REAL, lufs REAL,
+                  sekundi REAL NOT NULL DEFAULT 0, ocena INTEGER NOT NULL DEFAULT 0, putanja TEXT NOT NULL DEFAULT '', oznake TEXT NOT NULL DEFAULT '', dodato TEXT NOT NULL DEFAULT '');
+                INSERT INTO pesme(status, izvor, izvor_id, izvodjac, naslov) VALUES('u_biblioteci', 'Internet Archive', 'ia:staro/x.mp3', 'Stari', 'Pesma');
+                """;
+            cmd.ExecuteNonQuery();
+        }
+
+        using var store = new Store(path);
+        var row = Assert.Single(store.InLibrary());
+        Assert.Equal("Stari", row.Artist);
+        Assert.Equal(string.Empty, row.Publisher);
+        Assert.True(store.KnownSourceId("ia:staro/x.mp3"));
+    }
+
     private sealed class FakeSource(params CandidateTrack[] tracks) : ICatalogSource
     {
         public bool Forbid { get; init; }

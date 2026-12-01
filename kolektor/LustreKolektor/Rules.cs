@@ -283,6 +283,26 @@ public static partial class Rules
         return ((int)Math.Max(0, Math.Round(score)), why);
     }
 
+    /// <summary>
+    /// Naslov bez broja numere i ponovljenog imena izvodjaca:
+    /// "01 - Monochromatic - Immobility-" (izvodjac MonoChromatic) -> "Immobility".
+    /// </summary>
+    public static string CleanTitle(string title, string artist)
+    {
+        var t = title.Trim();
+        for (var pass = 0; pass < 2; pass++)
+        {
+            t = TrackNumber().Replace(t, string.Empty).Trim();
+            if (artist.Length > 0 && t.StartsWith(artist + " - ", StringComparison.OrdinalIgnoreCase))
+            {
+                t = t[(artist.Length + 3)..].Trim();
+            }
+        }
+
+        t = t.TrimEnd('-', '_', ' ');
+        return t.Length == 0 ? title.Trim() : t;
+    }
+
     public static string Normalize(string? s)
     {
         var text = (s ?? string.Empty).Normalize(NormalizationForm.FormKD);
@@ -356,6 +376,9 @@ public static partial class Rules
 
     [GeneratedRegex(@"^\d+\s*[-_.]\s*")]
     private static partial Regex LeadingNumber();
+
+    [GeneratedRegex(@"^\d{1,3}\s*[-_.)]\s*")]
+    private static partial Regex TrackNumber();
 
     [GeneratedRegex(@"[^a-z0-9]+")]
     private static partial Regex NonWord();

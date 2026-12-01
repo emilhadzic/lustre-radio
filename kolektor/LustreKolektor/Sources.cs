@@ -17,6 +17,10 @@ public sealed record CandidateTrack
     public string Title { get; init; } = string.Empty;
     public string Release { get; init; } = string.Empty;
     public string Tags { get; init; } = string.Empty;
+
+    /// <summary>Izdavac (netlabel) na izvoru, ako je poznat.</summary>
+    public string Publisher { get; init; } = string.Empty;
+
     public string LicenseUrl { get; init; } = string.Empty;
     public string Page { get; init; } = string.Empty;
     public double? Seconds { get; init; }
@@ -179,11 +183,11 @@ public sealed class InternetArchiveSource : ICatalogSource
 
     public async IAsyncEnumerable<CandidateTrack> Candidates(Func<string, bool> releaseDone, [EnumeratorCancellation] CancellationToken ct)
     {
-        var items = new List<(string Id, string Title, string Creator, string Subject, string License, double Downloads)>();
+        var items = new List<(string Id, string Title, string Creator, string Subject, string License, double Downloads, string Publisher)>();
         string? cursor = null;
         do
         {
-            var url = "https://archive.org/services/search/v1/scrape?fields=identifier,title,creator,subject,licenseurl,downloads&count=1000&q="
+            var url = "https://archive.org/services/search/v1/scrape?fields=identifier,title,creator,subject,licenseurl,downloads,collection&count=1000&q="
                 + Uri.EscapeDataString(Query) + (cursor is null ? string.Empty : "&cursor=" + Uri.EscapeDataString(cursor));
             using var doc = await Http.Json(url, ct).ConfigureAwait(false);
             if (doc is null)
@@ -194,7 +198,7 @@ public sealed class InternetArchiveSource : ICatalogSource
             foreach (var it in doc.RootElement.GetProperty("items").EnumerateArray())
             {
                 _ = double.TryParse(Http.Text(it, "downloads"), NumberStyles.Float, CultureInfo.InvariantCulture, out var downloads);
-                items.Add((Http.Text(it, "identifier"), Http.Text(it, "title"), Http.Text(it, "creator"), Http.Text(it, "subject"), Http.Text(it, "licenseurl"), downloads));
+                items.Add((Http.Text(it, "identifier"), Http.Text(it, "title"), Http.Text(it, "creator"), Http.Text(it, "subject"), Http.Text(it, "licenseurl"), downloads, PublisherOf(it)));
             }
 
             cursor = doc.RootElement.TryGetProperty("cursor", out var c) ? c.GetString() : null;
@@ -212,9 +216,9 @@ public sealed class InternetArchiveSource : ICatalogSource
             .OrderBy(x => x.Rank)
             .Select(x => x.Item)
             .GroupBy(i => Rules.GroupOf(Rules.GenreOf(i.Subject)!))
-            .Select(g => new Queue<(string Id, string Title, string Creator, string Subject, string License, double Downloads)>(g))
+            .Select(g => new Queue<(string Id, string Title, string Creator, string Subject, string License, double Downloads, string Publisher)>(g))
             .ToList();
-        var ordered = new List<(string Id, string Title, string Creator, string Subject, string License, double Downloads)>();
+        var ordered = new List<(string Id, string Title, string Creator, string Subject, string License, double Downloads, string Publisher)>();
         while (ordered.Count < MaxReleases && queues.Any(q => q.Count > 0))
         {
             foreach (var q in queues.Where(q => q.Count > 0))
@@ -278,11 +282,7 @@ public sealed class InternetArchiveSource : ICatalogSource
                 var (kind, lossless, file, kbps) = choice.Value;
                 var name = Http.Text(file, "name");
                 var artist = FirstNonEmpty(Http.Text(file, "creator"), Http.Text(file, "artist"), meta.ValueKind == JsonValueKind.Object ? Http.Text(meta, "creator") : string.Empty, item.Creator);
-                var title = FirstNonEmpty(Http.Text(file, "title"), Path.GetFileNameWithoutExtension(name));
-                if (artist.Length > 0 && title.StartsWith(artist + " - ", StringComparison.OrdinalIgnoreCase))
-                {
-                    title = title[(artist.Length + 3)..].Trim(); // "Izvodjac - Izvodjac - Naslov" -> "Naslov"
-                }
+                var title = Rules.CleanTitle(FirstNonEmpty(Http.Text(file, "title"), Path.GetFileNameWithoutExtension(name)), artist);
                 _ = long.TryParse(Http.Text(file, "size"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var size);
                 yield return new CandidateTrack
                 {
@@ -295,6 +295,7 @@ public sealed class InternetArchiveSource : ICatalogSource
                     Title = title,
                     Release = releaseTitle,
                     Tags = item.Subject + " " + Http.Text(file, "genre"),
+                    Publisher = item.Publisher,
                     LicenseUrl = license,
                     Page = "https://archive.org/details/" + item.Id,
                     Seconds = length,
@@ -350,6 +351,18 @@ public sealed class InternetArchiveSource : ICatalogSource
     }
 
     private static string FirstNonEmpty(params string[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim() ?? string.Empty;
+
+    /// <summary>Prva zbirka izdanja koja nije opsta ("netlabels") = izdavac.</summary>
+    private static string PublisherOf(JsonElement item)
+    {
+        if (!item.TryGetProperty("collection", out var c))
+        {
+            return string.Empty;
+        }
+
+        IEnumerable<string> all = c.ValueKind == JsonValueKind.Array ? c.EnumerateArray().Select(x => x.GetString() ?? string.Empty) : [c.GetString() ?? string.Empty];
+        return all.FirstOrDefault(x => x.Length > 0 && !x.Equals("netlabels", StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+    }
 }
 
 /// <summary>
@@ -405,7 +418,8 @@ public sealed class CcMixterSource : ICatalogSource
                         DownloadUrl = Http.Text(audio, "download_url"),
                         Extension = ext,
                         Artist = FirstNonEmpty(Http.Text(r, "user_real_name"), Http.Text(r, "user_name")),
-                        Title = Http.Text(r, "upload_name"),
+                        Title = Rules.CleanTitle(Http.Text(r, "upload_name"), FirstNonEmpty(Http.Text(r, "user_real_name"), Http.Text(r, "user_name"))),
+                        Publisher = "ccMixter: " + Http.Text(r, "user_name"),
                         Tags = Http.Text(r, "upload_tags"),
                         LicenseUrl = Http.Text(r, "license_url"),
                         Page = FirstNonEmpty(Http.Text(r, "file_page_url"), "https://ccmixter.org/files/" + Http.Text(r, "user_name") + "/" + id),
