@@ -2,7 +2,7 @@
 chcp 65001 >nul
 title LUSTRE MUSIC COLLECTOR - ukljuci nocni rad
 rem Koliko pesama kolektor puni (mozete promeniti broj):
-set CILJ=300
+set CILJ=1000
 set CILJ_FOLDER=%LOCALAPPDATA%\Programs\LustreKolektor
 echo Kopiram kolektor u %CILJ_FOLDER% ...
 if not exist "%CILJ_FOLDER%" mkdir "%CILJ_FOLDER%"

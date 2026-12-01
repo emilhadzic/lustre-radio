@@ -1,5 +1,9 @@
-LUSTRE MUSIC COLLECTOR - verzija za Fazu 3 (nocni rad)
-======================================================
+LUSTRE MUSIC COLLECTOR - verzija za Fazu 4 (nocni rad, do 1000 pesama)
+=====================================================================
+
+VAZNO: kolektor rucno (POKRENI-...) pokrecite samo kad je kafic zatvoren.
+Kad radi istovremeno sa radiom na istom procesoru, radio moze da kasni sa pretapanjem.
+Nocni rad (04:00-06:30) je namerno van radnog vremena.
 
 Sta radi
 --------
@@ -48,12 +52,13 @@ Fajl koji ne moze da se procita ili je duplikat ide u Ulaz\_odbijeno
 3. Radio skenira i pesme ulaze u izbor kao i ostale.
    Kad zelite da probu prekinete, samo uklonite taj folder iz liste.
 
-5. Nocni rad (Faza 3)
+5. Nocni rad (Faze 3 i 4)
 ---------------------
 Dvoklik na  UKLJUCI-NOCNI-RAD.cmd  (jednom). Kolektor se kopira u
 %LOCALAPPDATA%\Programs\LustreKolektor i svake noci u 04:00 sam radi
 najvise 2,5 sata (posle nocne kopije baze radija, pre pocetka emitovanja u 07:00),
-dok u Test ne bude 300 pesama.
+dok u Test ne bude 1000 pesama (oko 10-11 GB na disku).
+Broj se menja u UKLJUCI-NOCNI-RAD.cmd (red "set CILJ=1000"), pa se skripta pokrene ponovo.
 - Radi nizim prioritetom: radio uvek ima prednost na procesoru.
 - Staje sam ako na disku ostane manje od 5 GB.
 - Uci iz izbacenih pesama: kad izbacite pesmu, preskace ostale pesme iz istog

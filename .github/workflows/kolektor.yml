@@ -59,7 +59,7 @@ jobs:
           $task = schtasks /Query /TN "LUSTRE Kolektor" /V /FO LIST | Out-String
           Write-Host $task
           if ($task -notmatch '(^|\s)0?4:00(:00)?') { throw 'zadatak nije zakazan za 04:00' }
-          if ($task -notmatch '--cilj 300') { throw 'zadatak nema cilj 300' }
+          if ($task -notmatch '--cilj 1000') { throw 'zadatak nema cilj 1000' }
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\LustreKolektor\LustreKolektor.exe")) { throw 'kolektor nije kopiran' }
           cmd /c "echo.|publish\LustreKolektor\ISKLJUCI-NOCNI-RAD.cmd"
           schtasks /Query /TN "LUSTRE Kolektor" 2>$null
@@ -76,6 +76,8 @@ jobs:
     # A: radio sam (poredjenje). B: radio + kolektor istovremeno, kolektor na drugom fizickom jezgru
     # (logicka jezgra 0 i 1 na GitHub racunaru su verovatno isto fizicko jezgro; ranije merenje sa kolektorom
     # na jezgrima 0-1: 14-18 zakasnelih prelaza, bez praznog izlaza).
+    # duga simulacija (oko 50 min) samo na rucno pokretanje: rezultat za ovu verziju kolektora je upisan u plan
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 80
     steps:
