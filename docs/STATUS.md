@@ -579,3 +579,20 @@ Run 44133321272 (posao windows): zeleno; 767 prošlo, 0 palo, 4 preskočena (ist
 Ispravljeno usput: kopija baze je mogla da ostane delom u `-wal` fajlu (sada uvek jedan fajl); B-197 test čekao samo oslobađanje niti, ne i upis.
 
 R: ništa iz FINAL nije probano. M: NOT TESTED – ACCEPTED RISK. Program NIJE proglašen spremnim za lokal.
+
+## LUSTRE MUSIC COLLECTOR (grana `kolektor`, 22.11.–01.12.2026.)
+
+Zaseban program u folderu `kolektor/`, van rešenja radija; delove radija (skener, analiza zvuka) koristi samo za čitanje. `src/` i `tests/` radija nisu menjani. Plan i rezultati: projektni dokument „LUSTRE MUSIC COLLECTOR – plan“.
+
+| Šta | Gde | Rezultat |
+|---|---|---|
+| Faza 2: preuzimanje u testni folder, duplikati, provera zvuka, evidencija, Ulaz/Izbaci | G (35 testova, run 46723286184) | PASS |
+| Radio pušta pesme iz kolektora (folder dodat preko „Dodaj folder“, bez izmene koda) | R (01.12.2026.) | PASS |
+| Faze 3–4: noćni rad u 04:00 (najviše 150 min, cilj 1000), pozadinski režim, granica 5 GB, učenje iz izbačenih pesama, eksterni disk | G | PASS |
+| Radio u dugoj simulaciji uz kolektor na drugom fizičkom jezgru | G-sim | PASS (1 zakasneli prelaz, 0 praznih izlaza) |
+| Radio uz kolektor na istom fizičkom jezgru | G-sim | FAIL (14–18 zakasnelih prelaza, 0 praznih izlaza); zato kolektor radi samo noću, van radnog vremena |
+| Radio sam, ista duga simulacija (run 46702954890) | G-sim | 2 zakasnela prelaza (dozvoljen 1); u build.yml simulaciji istog dana PASS; zabeleženo za završnu proveru |
+| Noćni rad i eksterni disk na računaru vlasnika | R | NEPROVERENO |
+| Mini PC | M | NOT TESTED – ACCEPTED RISK |
+
+**01.12.2026.:** vlasnik je prihvatio kolektor (faze 2–4, eksterni disk) i odobrio spajanje u `main`. Program NIJE proglašen spremnim za lokal (čeka završno slušanje i proveru na mini PC-ju; spisak: projektni dokument „LUSTRE – instalacija na mini računar“).
